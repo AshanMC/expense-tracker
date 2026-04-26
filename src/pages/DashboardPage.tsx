@@ -7,10 +7,10 @@ import TransactionForm from '../components/TransactionForm';
 import TransactionList from '../components/TransactionList';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import {
-  addTransaction,
-  deleteTransaction,
-  fetchTransactions,
-  updateTransaction,
+  addTransactionRequest,
+  deleteTransactionRequest,
+  fetchTransactionsRequest,
+  updateTransactionRequest,
 } from '../store/slices/transactionSlice';
 import type { Transaction } from '../types/transaction';
 
@@ -37,27 +37,22 @@ export default function DashboardPage() {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
 
-  const {
-    transactions,
-    totalIncome,
-    totalExpense,
-    balance,
-    loading,
-    error,
-  } = useAppSelector((state) => state.transactions);
+  const { transactions, totalIncome, totalExpense, balance, loading, error } =
+    useAppSelector((state) => state.transactions);
 
-  const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  const [editingTransaction, setEditingTransaction] =
+    useState<Transaction | null>(null);
 
   useEffect(() => {
-    dispatch(fetchTransactions());
+    dispatch(fetchTransactionsRequest());
   }, [dispatch]);
 
-  const handleSubmitTransaction = async (transaction: Transaction) => {
+  const handleSubmitTransaction = (transaction: Transaction) => {
     if (editingTransaction) {
-      await dispatch(updateTransaction(transaction));
+      dispatch(updateTransactionRequest(transaction));
       setEditingTransaction(null);
     } else {
-      await dispatch(addTransaction(transaction));
+      dispatch(addTransactionRequest(transaction));
     }
   };
 
@@ -69,8 +64,8 @@ export default function DashboardPage() {
     setEditingTransaction(null);
   };
 
-  const handleDelete = async (id: number) => {
-    await dispatch(deleteTransaction(id));
+  const handleDelete = (id: number) => {
+    dispatch(deleteTransactionRequest(id));
 
     if (editingTransaction && editingTransaction.id === id) {
       setEditingTransaction(null);
