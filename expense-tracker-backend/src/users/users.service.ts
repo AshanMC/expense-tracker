@@ -2,14 +2,15 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
-  UnauthorizedException,
 } from '@nestjs/common';
+
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { CreateUserDto } from './dto/create-user.dto';
-import { LoginUserDto } from './dto/login-user.dto';
-import { ResetPasswordDto } from './dto/reset-password.dto';
+
+import * as bcrypt from 'bcrypt';
+
 import { User } from './entities/user.entity';
+import { CreateUserDto } from './dto/create-user.dto';
 
 @Injectable()
 export class UsersService {
@@ -24,11 +25,23 @@ export class UsersService {
     });
 
     if (existingUser) {
-      throw new BadRequestException('Email already exists');
+      throw new BadRequestException(
+        'Email already exists',
+      );
     }
 
-    const user = this.usersRepository.create(createUserDto);
-    const savedUser = await this.usersRepository.save(user);
+    const hashedPassword = await bcrypt.hash(
+      createUserDto.password,
+      10,
+    );
+
+    const user = this.usersRepository.create({
+      email: createUserDto.email,
+      password: hashedPassword,
+    });
+
+    const savedUser =
+      await this.usersRepository.save(user);
 
     return {
       message: 'User registered successfully',
@@ -39,43 +52,10 @@ export class UsersService {
     };
   }
 
-  async login(loginUserDto: LoginUserDto) {
-    const user = await this.usersRepository.findOne({
-      where: { email: loginUserDto.email },
+  async findByEmail(email: string) {
+    return this.usersRepository.findOne({
+      where: { email },
     });
-
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    if (user.password !== loginUserDto.password) {
-      throw new UnauthorizedException('Invalid password');
-    }
-
-    return {
-      message: 'Login successful',
-      user: {
-        id: user.id,
-        email: user.email,
-      },
-    };
-  }
-
-  async resetPassword(resetPasswordDto: ResetPasswordDto) {
-    const user = await this.usersRepository.findOne({
-      where: { email: resetPasswordDto.email },
-    });
-
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    user.password = resetPasswordDto.newPassword;
-    await this.usersRepository.save(user);
-
-    return {
-      message: 'Password reset successful',
-    };
   }
 
   async findAll() {

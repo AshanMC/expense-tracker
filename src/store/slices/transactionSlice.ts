@@ -1,5 +1,5 @@
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import API from '../../services/api';
+import { createSlice } from '@reduxjs/toolkit';
+import type { PayloadAction } from '@reduxjs/toolkit';
 
 export type TransactionType = 'income' | 'expense';
 
@@ -29,67 +29,6 @@ const initialState: TransactionState = {
   balance: 0,
 };
 
-export const fetchTransactions = createAsyncThunk(
-  'transactions/fetchTransactions',
-  async (_, thunkAPI) => {
-    try {
-      const response = await API.get('/transactions');
-      return response.data;
-    } catch (error: any) {
-      return thunkAPI.rejectWithValue(
-        error.response?.data?.message || 'Failed to fetch transactions'
-      );
-    }
-  }
-);
-
-export const addTransaction = createAsyncThunk(
-  'transactions/addTransaction',
-  async (transactionData: Transaction, thunkAPI) => {
-    try {
-      const response = await API.post('/transactions', transactionData);
-      return response.data;
-    } catch (error: any) {
-      return thunkAPI.rejectWithValue(
-        error.response?.data?.message || 'Failed to add transaction'
-      );
-    }
-  }
-);
-
-export const updateTransaction = createAsyncThunk(
-  'transactions/updateTransaction',
-  async (transactionData: Transaction, thunkAPI) => {
-    try {
-      const response = await API.patch(`/transactions/${transactionData.id}`, {
-        title: transactionData.title,
-        amount: Number(transactionData.amount),
-        date: transactionData.date,
-        type: transactionData.type,
-      });
-      return response.data;
-    } catch (error: any) {
-      return thunkAPI.rejectWithValue(
-        error.response?.data?.message || 'Failed to update transaction'
-      );
-    }
-  }
-);
-
-export const deleteTransaction = createAsyncThunk(
-  'transactions/deleteTransaction',
-  async (id: number, thunkAPI) => {
-    try {
-      await API.delete(`/transactions/${id}`);
-      return id;
-    } catch (error: any) {
-      return thunkAPI.rejectWithValue(
-        error.response?.data?.message || 'Failed to delete transaction'
-      );
-    }
-  }
-);
-
 const calculateSummary = (transactions: Transaction[]) => {
   const totalIncome = transactions
     .filter((item) => item.type === 'income')
@@ -116,69 +55,82 @@ const applySummary = (state: TransactionState) => {
 const transactionSlice = createSlice({
   name: 'transactions',
   initialState,
-  reducers: {},
-  extraReducers: (builder) => {
-    builder
-      .addCase(fetchTransactions.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(fetchTransactions.fulfilled, (state, action) => {
-        state.loading = false;
-        state.transactions = Array.isArray(action.payload) ? action.payload : [];
-        applySummary(state);
-      })
-      .addCase(fetchTransactions.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload as string;
-      })
+  reducers: {
+    fetchTransactionsRequest: (state) => {
+      state.loading = true;
+      state.error = null;
+    },
+    fetchTransactionsSuccess: (state, action: PayloadAction<Transaction[]>) => {
+      state.loading = false;
+      state.transactions = action.payload;
+      applySummary(state);
+    },
+    fetchTransactionsFailure: (state, action: PayloadAction<string>) => {
+      state.loading = false;
+      state.error = action.payload;
+    },
 
-      .addCase(addTransaction.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(addTransaction.fulfilled, (state, action) => {
-        state.loading = false;
-        state.transactions.unshift(action.payload);
-        applySummary(state);
-      })
-      .addCase(addTransaction.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload as string;
-      })
+    addTransactionRequest: (state, _action: PayloadAction<Transaction>) => {
+      state.loading = true;
+      state.error = null;
+    },
+    addTransactionSuccess: (state, action: PayloadAction<Transaction>) => {
+      state.loading = false;
+      state.transactions.unshift(action.payload);
+      applySummary(state);
+    },
+    addTransactionFailure: (state, action: PayloadAction<string>) => {
+      state.loading = false;
+      state.error = action.payload;
+    },
 
-      .addCase(updateTransaction.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(updateTransaction.fulfilled, (state, action) => {
-        state.loading = false;
-        state.transactions = state.transactions.map((item) =>
-          item.id === action.payload.id ? action.payload : item
-        );
-        applySummary(state);
-      })
-      .addCase(updateTransaction.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload as string;
-      })
+    updateTransactionRequest: (state, _action: PayloadAction<Transaction>) => {
+      state.loading = true;
+      state.error = null;
+    },
+    updateTransactionSuccess: (state, action: PayloadAction<Transaction>) => {
+      state.loading = false;
+      state.transactions = state.transactions.map((item) =>
+        item.id === action.payload.id ? action.payload : item
+      );
+      applySummary(state);
+    },
+    updateTransactionFailure: (state, action: PayloadAction<string>) => {
+      state.loading = false;
+      state.error = action.payload;
+    },
 
-      .addCase(deleteTransaction.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(deleteTransaction.fulfilled, (state, action) => {
-        state.loading = false;
-        state.transactions = state.transactions.filter(
-          (item) => Number(item.id) !== action.payload
-        );
-        applySummary(state);
-      })
-      .addCase(deleteTransaction.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload as string;
-      });
+    deleteTransactionRequest: (state, _action: PayloadAction<number>) => {
+      state.loading = true;
+      state.error = null;
+    },
+    deleteTransactionSuccess: (state, action: PayloadAction<number>) => {
+      state.loading = false;
+      state.transactions = state.transactions.filter(
+        (item) => Number(item.id) !== action.payload
+      );
+      applySummary(state);
+    },
+    deleteTransactionFailure: (state, action: PayloadAction<string>) => {
+      state.loading = false;
+      state.error = action.payload;
+    },
   },
 });
+
+export const {
+  fetchTransactionsRequest,
+  fetchTransactionsSuccess,
+  fetchTransactionsFailure,
+  addTransactionRequest,
+  addTransactionSuccess,
+  addTransactionFailure,
+  updateTransactionRequest,
+  updateTransactionSuccess,
+  updateTransactionFailure,
+  deleteTransactionRequest,
+  deleteTransactionSuccess,
+  deleteTransactionFailure,
+} = transactionSlice.actions;
 
 export default transactionSlice.reducer;

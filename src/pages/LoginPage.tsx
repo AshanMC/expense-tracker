@@ -12,7 +12,7 @@ import {
   Typography,
 } from '@mui/material';
 import styled from 'styled-components';
-import API from '../services/api'; // Bckend Connection
+import API from '../services/api';
 
 const CenterWrapper = styled.div`
   min-height: 100vh;
@@ -34,7 +34,6 @@ export default function LoginPage() {
 
   const [openSnackbar, setOpenSnackbar] = useState(false);
 
-  // validations
   const validateForm = () => {
     let valid = true;
 
@@ -60,17 +59,20 @@ export default function LoginPage() {
     return valid;
   };
 
-  // Bckend Login
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!validateForm()) return;
 
     try {
-      await API.post('/users/login', {
+      const response = await API.post('/auth/login', {
         email,
         password,
       });
+
+      const token = response.data.access_token;
+
+      localStorage.setItem('token', token);
 
       setOpenSnackbar(true);
 
@@ -78,6 +80,8 @@ export default function LoginPage() {
         navigate('/dashboard');
       }, 800);
     } catch (error: any) {
+      console.error(error);
+
       setEmailError('Invalid email or password');
       setPasswordError('Invalid email or password');
     }
@@ -133,7 +137,10 @@ export default function LoginPage() {
                   type="button"
                   variant="text"
                   onClick={() => navigate('/register')}
-                  sx={{ textTransform: 'none', fontSize: '12px' }}
+                  sx={{
+                    textTransform: 'none',
+                    fontSize: '12px',
+                  }}
                 >
                   Create Account
                 </Button>
@@ -142,9 +149,12 @@ export default function LoginPage() {
                   type="button"
                   variant="text"
                   onClick={() => navigate('/reset-password')}
-                  sx={{ textTransform: 'none', fontSize: '12px' }}
+                  sx={{
+                    textTransform: 'none',
+                    fontSize: '12px',
+                  }}
                 >
-                  Forgot password
+                  Forgot Password
                 </Button>
               </Box>
             </Stack>
